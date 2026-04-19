@@ -30,6 +30,12 @@ minimumLimaVersion: "2.0.0"
 base:
   - template:_default/mounts
 
+# Override Lima's default guest home (`/home/<user>.linux`) so it matches
+# what home-manager expects by default (`/home/<user>`). Without this,
+# home-manager refuses to activate because HOME != home.homeDirectory.
+user:
+  home: "/home/{{.User}}"
+
 # Forward the host's ssh-agent so git pushes / pulls from private repos inside
 # the VM just work against the Mac's already-unlocked keys.
 ssh:
