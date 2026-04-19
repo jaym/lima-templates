@@ -1,0 +1,9 @@
+# Lima caches / state (should never land here, but belt+braces).
+.lima/
+*.qcow2
+*.img
+
+# Editor scratch.
+.DS_Store
+.direnv/
+.devenv/

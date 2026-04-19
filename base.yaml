@@ -1,0 +1,65 @@
+# jaym/lima-templates — base dev-VM template
+#
+# A distro-agnostic Lima base that bootstraps a reproducible Linux dev
+# environment for me (jaym). It does three things and nothing else:
+#
+#   1. `cp -a` my nix-config and nvim-config from the host (mounted read-only)
+#      into the VM's home dir, minus build artifacts and host-specific symlinks.
+#   2. Install nix via the Determinate Systems installer (SELinux-safe).
+#   3. Run `home-manager switch --flake ~/nix-config#jaym@lima-<arch>` to
+#      activate zsh, neovim, git, devenv, direnv, starship, atuin, and the
+#      rest of my personal environment.
+#
+# Everything distro-specific (which image, which packages like river/foot) is
+# the consumer's job. Everything tooling-related flows out of home-manager.
+#
+# Consumer usage — pin a distro image yourself:
+#
+#   base:
+#     - template:_images/fedora-43
+#     - template:https://raw.githubusercontent.com/jaym/lima-templates/main/base.yaml
+#
+# Prereqs on the host:
+#   - ~/nix-config checked out
+#   - ~/workspace/nvim-config checked out
+#   - ssh-agent running with a key authorized for github.com/jaym/*
+#     (the base forwards the agent into the VM so git ops work)
+
+minimumLimaVersion: "2.0.0"
+
+base:
+  - template:_default/mounts
+
+# Forward the host's ssh-agent so git pushes / pulls from private repos inside
+# the VM just work against the Mac's already-unlocked keys.
+ssh:
+  forwardAgent: true
+
+mountType: "9p"
+
+# Read-only mounts of the two config repos. Consumer projects layer their own
+# writable mount (e.g. ~/workspace/<project> -> /mnt/<project>) on top.
+mounts:
+  - location: "{{.Home}}/nix-config"
+    mountPoint: "/mnt/host/nix-config"
+    writable: false
+    9p:
+      securityModel: "none"
+      protocolVersion: "9p2000.L"
+  - location: "{{.Home}}/workspace/nvim-config"
+    mountPoint: "/mnt/host/nvim-config"
+    writable: false
+    9p:
+      securityModel: "none"
+      protocolVersion: "9p2000.L"
+
+provision:
+  - mode: user
+    file:
+      url: provision/10-copy-configs.sh
+  - mode: user
+    file:
+      url: provision/20-nix.sh
+  - mode: user
+    file:
+      url: provision/30-home-manager.sh
